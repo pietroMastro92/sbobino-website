@@ -13,27 +13,35 @@
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ------------------------------------------------
-     0. Latest release version (GitHub API)
-     Fetches the latest release tag and updates every
-     .latest-version element. Falls back silently to
-     the hardcoded text on error / rate-limit.
+     0. Direct download targets
+     Mac links follow the latest public Native release
+     (native-vX.Y.Z via latest-native.json, then asset
+     names). Windows stays pinned to the Desktop
+     installer. Hardcoded hrefs remain if the lookup
+     fails. Version labels are plain semver — a tag
+     like native-v0.2.0 must not become vnative-v0.2.0.
      ------------------------------------------------ */
-  (function updateLatestVersion() {
-    const targets = document.querySelectorAll('.latest-version');
-    if (!targets.length) return;
+  (function updateDownloadTargets() {
+    const api = window.SbobinoDownloads;
+    const macLabels = document.querySelectorAll('.latest-version[data-platform="mac"]');
+    if (!api || typeof api.resolveNativeRelease !== 'function') return;
 
-    fetch('https://api.github.com/repos/pietroMastro92/Sbobino/releases/latest', {
-      headers: { 'Accept': 'application/vnd.github+json' },
-    })
-      .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
-      .then((data) => {
-        const tag = typeof data.tag_name === 'string' ? data.tag_name.trim() : '';
-        if (!tag) return;
-        // Normalize to leading "v"
-        const label = tag.startsWith('v') ? tag : 'v' + tag;
-        targets.forEach((el) => { el.textContent = label; });
+    function setHref(platform, url, isValid) {
+      if (!isValid) return;
+      document.querySelectorAll('a[data-download-platform="' + platform + '"]').forEach((el) => {
+        el.href = url;
+      });
+    }
+
+    api.resolveNativeRelease()
+      .then((targets) => {
+        if (!targets) return;
+        setHref('mac-arm', targets.armUrl, api.isDmgUrl(targets.armUrl));
+        setHref('mac-intel', targets.intelUrl, api.isDmgUrl(targets.intelUrl));
+        const macLabel = api.formatVersion(targets.macVersion);
+        if (macLabel) macLabels.forEach((el) => { el.textContent = macLabel; });
       })
-      .catch(() => { /* keep fallback */ });
+      .catch(() => { /* keep the fallback hrefs */ });
   })();
 
   /* ------------------------------------------------
@@ -75,8 +83,14 @@
     document.querySelectorAll('a[data-download]').forEach((link) => {
       link.addEventListener('click', () => {
         const asset = link.getAttribute('data-download-asset') || 'unknown';
-        // Tracking happens server-side in /api/download.
-        // The link itself already points there, so no extra client request is needed.
+        // The href is the file itself. This only records the click.
+        try {
+          fetch('/api/download?asset=' + encodeURIComponent(asset) + '&redirect=0', {
+            method: 'POST',
+            keepalive: true,
+            credentials: 'omit',
+          }).catch(() => {});
+        } catch (_) {}
         storageSet(DOWNLOADED_KEY, '1');
         // Clear any prior dismissal so the nudge is fresh after an upgrade.
         storageSet(DISMISSED_KEY, '0');

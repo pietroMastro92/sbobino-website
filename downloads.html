@@ -89,19 +89,19 @@
           <div class="stat-sub">All tracked assets combined</div>
         </article>
         <article class="stat-card">
-          <div class="stat-label">DMG</div>
-          <div class="stat-value" id="dmg">0</div>
-          <div class="stat-sub">Installer downloads</div>
+          <div class="stat-label">Mac Apple Silicon</div>
+          <div class="stat-value" id="mac-arm">0</div>
+          <div class="stat-sub">Native .dmg downloads</div>
         </article>
         <article class="stat-card">
-          <div class="stat-label">App tar.gz</div>
-          <div class="stat-value" id="app">0</div>
-          <div class="stat-sub">Bundle downloads</div>
+          <div class="stat-label">Mac Intel</div>
+          <div class="stat-value" id="mac-intel">0</div>
+          <div class="stat-sub">Native .dmg downloads</div>
         </article>
         <article class="stat-card">
-          <div class="stat-label">Recent events</div>
-          <div class="stat-value" id="events-count">0</div>
-          <div class="stat-sub">Latest events loaded in this session</div>
+          <div class="stat-label">Windows</div>
+          <div class="stat-value" id="windows">0</div>
+          <div class="stat-sub">Desktop installer downloads</div>
         </article>
       </div>
 
@@ -119,7 +119,7 @@
             <span class="chip">Persistent storage</span>
             <span class="chip">Free stack</span>
           </div>
-          <div class="meta-line">Most recent tracked downloads.</div>
+          <div class="meta-line">Most recent tracked downloads (<span id="events-count">0</span>).</div>
           <div class="events" id="events"></div>
         </section>
       </div>
@@ -138,8 +138,9 @@
     const logoutBtn = document.getElementById('logout');
     const statusLine = document.getElementById('status-line');
     const total = document.getElementById('total');
-    const dmg = document.getElementById('dmg');
-    const app = document.getElementById('app');
+    const macArm = document.getElementById('mac-arm');
+    const macIntel = document.getElementById('mac-intel');
+    const windows = document.getElementById('windows');
     const eventsCount = document.getElementById('events-count');
     const byday = document.getElementById('byday');
     const events = document.getElementById('events');
@@ -149,14 +150,22 @@
     }
 
     function eventLabel(row) {
+      const labels = {
+        'mac-arm': 'Mac Apple Silicon',
+        'mac-intel': 'Mac Intel',
+        windows: 'Windows',
+        dmg: 'Mac Apple Silicon (legacy)',
+        app: 'App bundle (legacy)',
+      };
       if (!row) return 'unknown';
-      return row.asset || 'unknown';
+      return labels[row.asset] || row.asset || 'unknown';
     }
 
     function renderStats(data) {
       total.textContent = data.total ?? 0;
-      dmg.textContent = data.dmg ?? 0;
-      app.textContent = data.app ?? 0;
+      macArm.textContent = data.macArm ?? data.dmg ?? 0;
+      macIntel.textContent = data.macIntel ?? 0;
+      windows.textContent = data.windows ?? 0;
       byday.textContent = JSON.stringify(data.byday || {}, null, 2);
 
       events.innerHTML = '';
