@@ -1,10 +1,5 @@
-const { redisCommand, hashArrayToObject, dateKeyUTC } = require('../lib/upstash');
-
-const ASSET_URLS = {
-  dmg: 'https://github.com/pietroMastro92/Sbobino/releases/latest/download/Sbobino_0.1.16_aarch64.dmg',
-  app: 'https://github.com/pietroMastro92/Sbobino/releases/latest/download/Sbobino.app.tar.gz',
-  default: 'https://github.com/pietroMastro92/Sbobino/releases/latest/download/Sbobino_0.1.16_aarch64.dmg',
-};
+const { redisCommand, dateKeyUTC } = require('../lib/upstash');
+const { getDownloadTargets, assetLocation, canonicalAsset } = require('../lib/native-release');
 
 async function recordDownload(asset, req) {
   const day = dateKeyUTC();
@@ -13,10 +8,10 @@ async function recordDownload(asset, req) {
   const ip = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '';
 
   const pipe = [
-    ['INCR', `sbobino:downloads:total`],
+    ['INCR', 'sbobino:downloads:total'],
     ['INCR', `sbobino:downloads:asset:${asset}`],
     ['INCR', `sbobino:downloads:day:${day}`],
-    ['HINCRBY', `sbobino:downloads:byday`, `${day}:${asset}`, 1],
+    ['HINCRBY', 'sbobino:downloads:byday', `${day}:${asset}`, 1],
     ['LPUSH', 'sbobino:downloads:events', JSON.stringify({ ts: new Date().toISOString(), asset, referrer, ip, ua: userAgent })],
     ['LTRIM', 'sbobino:downloads:events', 0, 499],
   ];
@@ -28,14 +23,23 @@ async function recordDownload(asset, req) {
 }
 
 module.exports = async (req, res) => {
-  const asset = (req.query.asset || 'default').toString();
-  const location = ASSET_URLS[asset] || ASSET_URLS.default;
+  const requested = ((req.query && req.query.asset) || 'default').toString();
+  const asset = canonicalAsset(requested);
+  const targets = await getDownloadTargets();
+  const location = assetLocation(targets, asset);
+  const trackOnly = req.method === 'POST' || String(req.query.redirect || '') === '0';
 
   try {
     await recordDownload(asset, req);
   } catch (err) {
-    // Keep redirect working even if stats backend is temporarily unavailable.
     console.error('[download tracking]', err?.message || err);
+  }
+
+  res.setHeader('Cache-Control', 'no-store');
+  if (trackOnly) {
+    res.statusCode = 204;
+    res.end();
+    return;
   }
 
   res.statusCode = 302;

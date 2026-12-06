@@ -423,9 +423,28 @@ h3 { font-size: 1.15rem; font-weight: 600; }
 
 .hero-ctas {
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 14px;
   margin-top: 32px;
+}
+
+.download-choices {
+  display: flex;
   flex-wrap: wrap;
+  gap: 10px;
+}
+
+.download-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  max-width: 460px;
+  line-height: 1.45;
+}
+
+.cta-card .download-choices {
+  justify-content: center;
 }
 
 /* Inline support card under the hero CTAs — mirrors the footer .support-banner */
@@ -1642,7 +1661,9 @@ h3 { font-size: 1.15rem; font-weight: 600; }
   }
   .hero-text { text-align: center; }
   .hero-sub { margin-left: auto; margin-right: auto; }
-  .hero-ctas { justify-content: center; }
+  .hero-ctas { align-items: center; }
+  .download-choices { justify-content: center; }
+  .download-note { margin-left: auto; margin-right: auto; }
 }
 
 @media (max-width: 900px) {
@@ -1801,11 +1822,18 @@ h3 { font-size: 1.15rem; font-weight: 600; }
   }
 
   .hero-ctas {
-    flex-direction: column;
     align-items: center;
   }
 
-  .hero-ctas .btn {
+  .download-choices {
+    flex-direction: column;
+    width: 100%;
+    max-width: 320px;
+  }
+
+  .hero-ctas .btn,
+  .download-choices .btn,
+  .cta-card .download-choices .btn {
     width: 100%;
     justify-content: center;
     max-width: 320px;

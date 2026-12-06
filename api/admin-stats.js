@@ -13,10 +13,13 @@ module.exports = async (req, res) => {
   if (!verifyAuthCookie(cookie, secret)) return unauthorized(res);
 
   try {
-    const [total, dmg, app, bydayRaw, eventsRaw] = await Promise.all([
+    const [total, dmg, app, macArm, macIntel, windows, bydayRaw, eventsRaw] = await Promise.all([
       redisCommand('GET', 'sbobino:downloads:total'),
       redisCommand('GET', 'sbobino:downloads:asset:dmg'),
       redisCommand('GET', 'sbobino:downloads:asset:app'),
+      redisCommand('GET', 'sbobino:downloads:asset:mac-arm'),
+      redisCommand('GET', 'sbobino:downloads:asset:mac-intel'),
+      redisCommand('GET', 'sbobino:downloads:asset:windows'),
       redisCommand('HGETALL', 'sbobino:downloads:byday'),
       redisCommand('LRANGE', 'sbobino:downloads:events', 0, 19),
     ]);
@@ -34,6 +37,9 @@ module.exports = async (req, res) => {
       total: Number(total || 0),
       dmg: Number(dmg || 0),
       app: Number(app || 0),
+      macArm: Number(macArm || 0) + Number(dmg || 0),
+      macIntel: Number(macIntel || 0),
+      windows: Number(windows || 0),
       byday,
       events,
     }));
