@@ -14,12 +14,12 @@
 
   /* ------------------------------------------------
      0. Direct download targets
-     Mac links follow the latest public Native release
-     (native-vX.Y.Z via latest-native.json, then asset
-     names). Windows stays pinned to the Desktop
+     Mac links follow the newest stable Mac release
+     (unified vX.Y.Z carrying latest-native.json, or
+     legacy native-vX.Y.Z via latest-native.json / .dmg
+     asset names). Windows stays pinned to the Desktop
      installer. Hardcoded hrefs remain if the lookup
-     fails. Version labels are plain semver — a tag
-     like native-v0.2.0 must not become vnative-v0.2.0.
+     fails. Version labels are normalized to vX.Y.Z.
      ------------------------------------------------ */
   (function updateDownloadTargets() {
     const api = window.SbobinoDownloads;
